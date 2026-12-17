@@ -1,18 +1,22 @@
 from datetime import date
 from decimal import Decimal
-from pydantic import BaseModel, Field
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import Field, field_validator
+
+from .common import DTO, text_field
 
 
-class BookCreate(BaseModel):
+class BookCreate(DTO):
 
-    title: str = Field(min_length=1, max_length=200)
+    title: Annotated[str, text_field(200)]
     description: str | None = Field(
         default=None,
         max_length=2000,
     )
     publication_year: int = Field(
-        ge=0,
-        le=date.today().year,
+        ge=1,
     )
     price: Decimal = Field(
         gt=0,
@@ -22,4 +26,18 @@ class BookCreate(BaseModel):
     stock_quantity: int = Field(
         default=0,
         ge=0,
+        le=2147483647,
     )
+    author_id: UUID
+    category_id: UUID
+
+    @field_validator("publication_year")
+    @classmethod
+    def published_by_now(cls, year: int) -> int:
+        if year > date.today().year:
+            raise ValueError("Publication year is in the future")
+        return year
+
+
+class BookRead(BookCreate):
+    id: UUID
